@@ -208,9 +208,7 @@ class MainActivity : Activity() {
         val bitrateMbps = bitrateInput.text.toString().toDoubleOrNull() ?: (videoBitrate / 1_000_000.0)
         videoBitrate = (bitrateMbps * 1_000_000.0).toInt()
 
-        exposureNs = exposureNs.coerceIn(exposureRange.lower, exposureRange.upper)
-        iso = iso.coerceIn(isoRange.lower, isoRange.upper)
-        zoom = zoom.coerceIn(1f, max(1f, zoomMax))
+        // Ограничения сняты — пользователь вводит что хочет
         videoBitrate = videoBitrate.coerceIn(250_000, 100_000_000)
 
         // Обновляем поля в удобных единицах
