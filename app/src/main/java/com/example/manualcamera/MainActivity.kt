@@ -79,10 +79,10 @@ class MainActivity : Activity() {
         }
         root.addView(status)
         val controls = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        exposureInput = addField(controls, "Выдержка, нс", "10000000")
+        exposureInput = addField(controls, "Выдержка, с", "0.01")
         isoInput = addField(controls, "ISO", "400")
         zoomInput = addField(controls, "Зум", "1.0")
-        bitrateInput = addField(controls, "Битрейт видео, бит/с", "12000000")
+        bitrateInput = addField(controls, "Битрейт видео, Мбит/с", "12")
         val apply = Button(this).apply {
             text = "Применить настройки"
             setOnClickListener { applySettings() }
@@ -197,24 +197,35 @@ class MainActivity : Activity() {
     }
 
     private fun readSettings() {
-        exposureNs = exposureInput.text.toString().toLongOrNull() ?: exposureNs
+        // Выдержка: пользователь вводит секунды, конвертируем в наносекунды
+        val exposureSec = exposureInput.text.toString().toDoubleOrNull() ?: (exposureNs / 1_000_000_000.0)
+        exposureNs = (exposureSec * 1_000_000_000.0).toLong()
+
         iso = isoInput.text.toString().toIntOrNull() ?: iso
         zoom = zoomInput.text.toString().toFloatOrNull() ?: zoom
-        videoBitrate = bitrateInput.text.toString().toIntOrNull() ?: videoBitrate
+
+        // Битрейт: пользователь вводит Мбит/с, конвертируем в бит/с
+        val bitrateMbps = bitrateInput.text.toString().toDoubleOrNull() ?: (videoBitrate / 1_000_000.0)
+        videoBitrate = (bitrateMbps * 1_000_000.0).toInt()
+
         exposureNs = exposureNs.coerceIn(exposureRange.lower, exposureRange.upper)
         iso = iso.coerceIn(isoRange.lower, isoRange.upper)
         zoom = zoom.coerceIn(1f, max(1f, zoomMax))
         videoBitrate = videoBitrate.coerceIn(250_000, 100_000_000)
-        exposureInput.setText(exposureNs.toString())
+
+        // Обновляем поля в удобных единицах
+        exposureInput.setText("%.4f".format(Locale.US, exposureNs / 1_000_000_000.0))
         isoInput.setText(iso.toString())
         zoomInput.setText("%.2f".format(Locale.US, zoom))
-        bitrateInput.setText(videoBitrate.toString())
+        bitrateInput.setText("%.1f".format(Locale.US, videoBitrate / 1_000_000.0))
     }
 
     private fun applySettings() {
         readSettings()
         applyRequestSettings()
-        status.text = "Применено: выдержка ${exposureNs} нс · ISO $iso · зум ${"%.2f".format(zoom)}× · битрейт $videoBitrate"
+        val exposureSec = "%.4f".format(Locale.US, exposureNs / 1_000_000_000.0)
+        val bitrateMbps = "%.1f".format(Locale.US, videoBitrate / 1_000_000.0)
+        status.text = "Применено: выдержка ${exposureSec}с · ISO $iso · зум ${"%.2f".format(zoom)}× · битрейт ${bitrateMbps} Мбит/с"
     }
 
     private fun applyRequestSettings() {
@@ -333,7 +344,8 @@ class MainActivity : Activity() {
                         s.setRepeatingRequest(request.build(), null, null)
                         mr.start()
                         recording = true
-                        runOnUiThread { status.text = "Идёт запись · битрейт $videoBitrate бит/с" }
+                        val bitrateMbps = "%.1f".format(Locale.US, videoBitrate / 1_000_000.0)
+                        runOnUiThread { status.text = "Идёт запись · битрейт ${bitrateMbps} Мбит/с" }
                     } catch (e: Exception) { runOnUiThread { status.text = "Не удалось начать запись: ${e.message}" } }
                 }
                 override fun onConfigureFailed(s: CameraCaptureSession) {
