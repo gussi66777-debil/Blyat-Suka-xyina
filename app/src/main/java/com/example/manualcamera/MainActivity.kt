@@ -34,6 +34,7 @@ class MainActivity : Activity() {
     private lateinit var isoInput: EditText
     private lateinit var zoomInput: EditText
     private lateinit var bitrateInput: EditText
+    private lateinit var fpsInput: EditText
     private lateinit var cameraManager: CameraManager
     private var cameraId: String = ""
     private var characteristics: CameraCharacteristics? = null
@@ -52,6 +53,7 @@ class MainActivity : Activity() {
     private var exposureNs = 10_000_000L
     private var iso = 400
     private var zoom = 1f
+    private var videoFps = 30
     private val requestCode = 41
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -83,6 +85,7 @@ class MainActivity : Activity() {
         isoInput = addField(controls, "ISO", "400")
         zoomInput = addField(controls, "Зум", "1.0")
         bitrateInput = addField(controls, "Битрейт видео, Мбит/с", "12")
+        fpsInput = addField(controls, "FPS видео (40–20000)", "30")
         val apply = Button(this).apply {
             text = "Применить настройки"
             setOnClickListener { applySettings() }
@@ -208,6 +211,8 @@ class MainActivity : Activity() {
         val bitrateMbps = bitrateInput.text.toString().toDoubleOrNull() ?: (videoBitrate / 1_000_000.0)
         videoBitrate = (bitrateMbps * 1_000_000.0).toInt()
 
+        videoFps = fpsInput.text.toString().toIntOrNull()?.coerceIn(1, 20000) ?: videoFps
+
         // Ограничения сняты — пользователь вводит что хочет
         videoBitrate = videoBitrate.coerceIn(250_000, 100_000_000)
 
@@ -216,6 +221,7 @@ class MainActivity : Activity() {
         isoInput.setText(iso.toString())
         zoomInput.setText("%.2f".format(Locale.US, zoom))
         bitrateInput.setText("%.1f".format(Locale.US, videoBitrate / 1_000_000.0))
+        fpsInput.setText(videoFps.toString())
     }
 
     private fun applySettings() {
@@ -320,7 +326,7 @@ class MainActivity : Activity() {
             mr.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             mr.setOutputFile(descriptor.fileDescriptor)
             mr.setVideoEncodingBitRate(videoBitrate)
-            mr.setVideoFrameRate(30)
+            mr.setVideoFrameRate(videoFps)
             mr.setVideoSize(1920, 1080)
             mr.setVideoEncoder(MediaRecorder.VideoEncoder.H264)
             mr.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
